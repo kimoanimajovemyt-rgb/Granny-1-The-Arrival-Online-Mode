@@ -82,7 +82,7 @@ public sealed class PrototypeSceneBuilder : MonoBehaviour
         leaf.transform.localPosition = new Vector3(0.9f, 1.15f, 0f);
         leaf.transform.localScale = new Vector3(1.8f, 2.3f, 0.12f);
         leaf.GetComponent<Renderer>().sharedMaterial = trimMaterial;
-        DoorInteractable door = hinge.AddComponent<DoorInteractable>();
+        hinge.AddComponent<DoorInteractable>();
         // DoorInteractable uses its own transform as the rotating hinge.
     }
 
