@@ -11,15 +11,19 @@ public sealed class MobilePlayerMotor : MonoBehaviour
     private CharacterController controller;
     private Vector3 verticalVelocity;
     private bool runHeld;
+    private bool isHidden;
 
     private void Awake() => controller = GetComponent<CharacterController>();
 
     public void SetJoystick(MobileJoystick joystick) => movementJoystick = joystick;
     public void SetCameraTransform(Transform camera) => cameraTransform = camera;
     public void SetRunHeld(bool held) => runHeld = held;
+    public void SetHidden(bool hidden) => isHidden = hidden;
 
     private void Update()
     {
+        if (isHidden) return;
+
         Vector2 input = movementJoystick != null ? movementJoystick.Value : Vector2.zero;
         Vector3 forward = cameraTransform != null ? cameraTransform.forward : transform.forward;
         Vector3 right = cameraTransform != null ? cameraTransform.right : transform.right;
