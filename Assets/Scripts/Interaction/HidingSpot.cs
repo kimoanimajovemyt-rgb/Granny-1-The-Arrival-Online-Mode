@@ -4,7 +4,7 @@ using UnityEngine;
 public sealed class HidingSpot : MonoBehaviour, IInteractable
 {
     [SerializeField] private Transform hiddenCameraPosition;
-    [SerializeField] private Vector3 fallbackCameraOffset = new Vector3(0f, 1.2f, 0.15f);
+    [SerializeField] private Vector3 fallbackLocalOffset = new Vector3(0f, 0.15f, -0.45f);
     private PlayerInteractor occupant;
     private Vector3 originalCameraLocalPosition;
     private Quaternion originalCameraLocalRotation;
@@ -39,7 +39,8 @@ public sealed class HidingSpot : MonoBehaviour, IInteractable
         }
         else
         {
-            camera.transform.localPosition = fallbackCameraOffset;
+            camera.transform.position = transform.TransformPoint(fallbackLocalOffset);
+            camera.transform.rotation = transform.rotation;
         }
 
         motor.SetHidden(true);
