@@ -1,9 +1,5 @@
 using UnityEngine;
 
-/// <summary>
-/// CharacterController movement driven by MobileJoystick.
-/// Add a CharacterController to the same GameObject.
-/// </summary>
 [RequireComponent(typeof(CharacterController))]
 public sealed class MobilePlayerMotor : MonoBehaviour
 {
@@ -12,16 +8,14 @@ public sealed class MobilePlayerMotor : MonoBehaviour
     [SerializeField] private float walkSpeed = 2.2f;
     [SerializeField] private float runSpeed = 3.6f;
     [SerializeField] private float gravity = -18f;
-
     private CharacterController controller;
     private Vector3 verticalVelocity;
     private bool runHeld;
 
-    private void Awake()
-    {
-        controller = GetComponent<CharacterController>();
-    }
+    private void Awake() => controller = GetComponent<CharacterController>();
 
+    public void SetJoystick(MobileJoystick joystick) => movementJoystick = joystick;
+    public void SetCameraTransform(Transform camera) => cameraTransform = camera;
     public void SetRunHeld(bool held) => runHeld = held;
 
     private void Update()
@@ -33,14 +27,9 @@ public sealed class MobilePlayerMotor : MonoBehaviour
         right.y = 0f;
         forward.Normalize();
         right.Normalize();
-
         Vector3 move = forward * input.y + right * input.x;
-        float speed = runHeld ? runSpeed : walkSpeed;
-        controller.Move(move * (speed * Time.deltaTime));
-
-        if (controller.isGrounded && verticalVelocity.y < 0f)
-            verticalVelocity.y = -2f;
-
+        controller.Move(move * ((runHeld ? runSpeed : walkSpeed) * Time.deltaTime));
+        if (controller.isGrounded && verticalVelocity.y < 0f) verticalVelocity.y = -2f;
         verticalVelocity.y += gravity * Time.deltaTime;
         controller.Move(verticalVelocity * Time.deltaTime);
     }
