@@ -25,7 +25,8 @@ A proposta combina ideias de jogos de terror e multiplayer como referências de 
 ## Estrutura inicial
 
 - `Assets/Scripts/Core` — inicialização e modos de jogo.
-- `Assets/Scripts/Player` — movimentação do jogador.
+- `Assets/Scripts/Player` — joystick virtual, câmera por toque e movimentação com CharacterController.
+- `Assets/Scripts/Core` — configurações iniciais de qualidade gráfica e limite de FPS.
 - `Assets/Scripts/Session` — configuração de salas (ainda sem rede).
 - `docs` — arquitetura, etapas e decisões do projeto.
 
@@ -37,4 +38,11 @@ A proposta combina ideias de jogos de terror e multiplayer como referências de 
 - Nunca coloque senhas, tokens ou chaves privadas no GitHub.
 - Use somente conteúdo próprio ou conteúdo cuja licença/ autorização permita o uso.
 
-Veja [ROADMAP](docs/ROADMAP.md) e [ARQUITETURA](docs/ARQUITETURA.md).
+Veja [ROADMAP](docs/ROADMAP.md), [ARQUITETURA](docs/ARQUITETURA.md) e [guia de desenvolvimento Android pelo GitHub](docs/ANDROID_GITHUB_WORKFLOW.md).
+
+## Scripts já adicionados
+
+- `MobileJoystick.cs` — entrada de movimento por joystick na tela.
+- `TouchLook.cs` — controle de câmera por arrasto em uma área de toque.
+- `MobilePlayerMotor.cs` — movimento com CharacterController.
+- `MobilePerformanceSettings.cs` — presets de qualidade e opções de 30/60 FPS.
