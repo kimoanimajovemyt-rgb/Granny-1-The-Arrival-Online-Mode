@@ -4,7 +4,7 @@ using UnityEngine;
 public sealed class HidingSpot : MonoBehaviour, IInteractable
 {
     [SerializeField] private Transform hiddenCameraPosition;
-    [SerializeField] private Vector3 fallbackLocalOffset = new Vector3(0f, 0.15f, -0.45f);
+    [SerializeField] private Vector3 fallbackLocalOffset = Vector3.zero;
     private PlayerInteractor occupant;
     private Vector3 originalCameraLocalPosition;
     private Quaternion originalCameraLocalRotation;
