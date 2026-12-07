@@ -17,6 +17,7 @@ public sealed class PrototypeSceneBuilder : MonoBehaviour
     private Material floorMaterial;
     private Material wallMaterial;
     private Material trimMaterial;
+    private Material itemMaterial;
 
     private void Start()
     {
@@ -29,6 +30,7 @@ public sealed class PrototypeSceneBuilder : MonoBehaviour
         floorMaterial = MakeMaterial(new Color(0.19f, 0.18f, 0.17f));
         wallMaterial = MakeMaterial(new Color(0.29f, 0.28f, 0.26f));
         trimMaterial = MakeMaterial(new Color(0.10f, 0.10f, 0.11f));
+        itemMaterial = MakeMaterial(new Color(0.85f, 0.68f, 0.18f));
 
         CreateBlock("Floor", new Vector3(0f, -0.15f, 0f),
             new Vector3(roomSize.x, 0.3f, roomSize.z), floorMaterial);
@@ -53,16 +55,45 @@ public sealed class PrototypeSceneBuilder : MonoBehaviour
         CreateBlock("Door Header", new Vector3(0f, wallHeight - 0.35f, -halfZ),
             new Vector3(1.8f, 0.7f, wallThickness), wallMaterial);
 
-        // Simple furniture silhouettes for scale and navigation tests.
         CreateBlock("Old Table", new Vector3(-2.4f, 0.85f, 1.2f),
             new Vector3(2.2f, 0.18f, 1.2f), trimMaterial);
-        CreateBlock("Cabinet", new Vector3(3.7f, 1.1f, 2.8f),
+
+        GameObject cabinet = CreateBlock("Cabinet — Hideout", new Vector3(3.7f, 1.1f, 2.8f),
             new Vector3(1.2f, 2.2f, 0.8f), trimMaterial);
+        cabinet.AddComponent<HidingSpot>();
+
         CreateBlock("Storage Crate", new Vector3(2.6f, 0.45f, -2.2f),
             new Vector3(0.9f, 0.9f, 0.9f), trimMaterial);
 
+        CreateDoor(halfZ);
+        CreateKeyPickup();
+
         CreateLighting();
         CreatePlayerAndHud();
+    }
+
+    private void CreateDoor(float halfZ)
+    {
+        GameObject hinge = new GameObject("Interactive Door — Key Required");
+        hinge.transform.position = new Vector3(-0.9f, 0f, -halfZ + 0.08f);
+        GameObject leaf = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        leaf.name = "Door Leaf";
+        leaf.transform.SetParent(hinge.transform, false);
+        leaf.transform.localPosition = new Vector3(0.9f, 1.15f, 0f);
+        leaf.transform.localScale = new Vector3(1.8f, 2.3f, 0.12f);
+        leaf.GetComponent<Renderer>().sharedMaterial = trimMaterial;
+        DoorInteractable door = hinge.AddComponent<DoorInteractable>();
+        // DoorInteractable uses its own transform as the rotating hinge.
+    }
+
+    private void CreateKeyPickup()
+    {
+        GameObject key = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        key.name = "Collectible Key";
+        key.transform.position = new Vector3(-2.4f, 1.12f, 1.2f);
+        key.transform.localScale = Vector3.one * 0.28f;
+        key.GetComponent<Renderer>().sharedMaterial = itemMaterial;
+        key.AddComponent<PickupItem>();
     }
 
     private void CreateLighting()
@@ -97,11 +128,13 @@ public sealed class PrototypeSceneBuilder : MonoBehaviour
 
         MobilePlayerMotor motor = player.AddComponent<MobilePlayerMotor>();
         motor.SetCameraTransform(pivot.transform);
+        PlayerInteractor interactor = player.AddComponent<PlayerInteractor>();
+        interactor.SetCamera(camera);
 
-        CreateHud(motor, pivot.transform);
+        CreateHud(motor, pivot.transform, interactor);
     }
 
-    private void CreateHud(MobilePlayerMotor motor, Transform cameraPivot)
+    private void CreateHud(MobilePlayerMotor motor, Transform cameraPivot, PlayerInteractor interactor)
     {
         if (FindObjectOfType<EventSystem>() == null)
         {
@@ -127,10 +160,19 @@ public sealed class PrototypeSceneBuilder : MonoBehaviour
         lookArea.AddComponent<TouchLook>().SetCameraPivot(cameraPivot);
 
         Button runButton = CreateButton(canvas.transform, "CORRER",
-            new Vector2(0.82f, 0.06f), new Vector2(0.97f, 0.20f));
+            new Vector2(0.84f, 0.06f), new Vector2(0.97f, 0.20f));
         EventTrigger trigger = runButton.gameObject.AddComponent<EventTrigger>();
         AddPointerEvent(trigger, EventTriggerType.PointerDown, () => motor.SetRunHeld(true));
         AddPointerEvent(trigger, EventTriggerType.PointerUp, () => motor.SetRunHeld(false));
+
+        Button interactButton = CreateButton(canvas.transform, "INTERAGIR",
+            new Vector2(0.68f, 0.06f), new Vector2(0.82f, 0.20f));
+        interactButton.onClick.AddListener(interactor.Interact);
+
+        Text prompt = CreateText(canvas.transform, "Interaction Prompt",
+            new Vector2(0.48f, 0.88f), new Vector2(0.96f, 0.97f),
+            "OLHE PARA UM OBJETO", 24);
+        interactor.SetPromptLabel(prompt);
     }
 
     private MobileJoystick CreateJoystick(Transform parent)
@@ -169,20 +211,29 @@ public sealed class PrototypeSceneBuilder : MonoBehaviour
         GameObject buttonObject = CreatePanel(label + " Button", parent, anchorMin, anchorMax,
             new Color(0.12f, 0.12f, 0.14f, 0.75f));
         Button button = buttonObject.AddComponent<Button>();
-        GameObject textObject = new GameObject("Label", typeof(RectTransform), typeof(Text));
-        textObject.transform.SetParent(buttonObject.transform, false);
+        CreateText(buttonObject.transform, "Label", Vector2.zero, Vector2.one, label, 20);
+        return button;
+    }
+
+    private Text CreateText(Transform parent, string objectName, Vector2 anchorMin,
+        Vector2 anchorMax, string value, int fontSize)
+    {
+        GameObject textObject = new GameObject(objectName, typeof(RectTransform), typeof(Text));
+        textObject.transform.SetParent(parent, false);
         RectTransform rect = textObject.GetComponent<RectTransform>();
-        rect.anchorMin = Vector2.zero;
-        rect.anchorMax = Vector2.one;
+        rect.anchorMin = anchorMin;
+        rect.anchorMax = anchorMax;
         rect.offsetMin = Vector2.zero;
         rect.offsetMax = Vector2.zero;
         Text text = textObject.GetComponent<Text>();
-        text.text = label;
+        text.text = value;
         text.alignment = TextAnchor.MiddleCenter;
         text.color = Color.white;
         text.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+        text.fontSize = fontSize;
         text.resizeTextForBestFit = true;
-        return button;
+        text.raycastTarget = false;
+        return text;
     }
 
     private void AddPointerEvent(EventTrigger trigger, EventTriggerType eventType, UnityEngine.Events.UnityAction action)
@@ -192,13 +243,14 @@ public sealed class PrototypeSceneBuilder : MonoBehaviour
         trigger.triggers.Add(entry);
     }
 
-    private void CreateBlock(string objectName, Vector3 position, Vector3 scale, Material material)
+    private GameObject CreateBlock(string objectName, Vector3 position, Vector3 scale, Material material)
     {
         GameObject block = GameObject.CreatePrimitive(PrimitiveType.Cube);
         block.name = objectName;
         block.transform.position = position;
         block.transform.localScale = scale;
         block.GetComponent<Renderer>().sharedMaterial = material;
+        return block;
     }
 
     private Material MakeMaterial(Color color)
