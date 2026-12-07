@@ -7,6 +7,7 @@ public sealed class HidingSpot : MonoBehaviour, IInteractable
     [SerializeField] private Vector3 fallbackCameraOffset = new Vector3(0f, 1.2f, 0.15f);
     private PlayerInteractor occupant;
     private Vector3 originalCameraLocalPosition;
+    private Quaternion originalCameraLocalRotation;
     private bool isOccupied;
 
     public string GetPrompt(PlayerInteractor interactor)
@@ -30,6 +31,7 @@ public sealed class HidingSpot : MonoBehaviour, IInteractable
 
         occupant = interactor;
         originalCameraLocalPosition = camera.transform.localPosition;
+        originalCameraLocalRotation = camera.transform.localRotation;
         if (hiddenCameraPosition != null)
         {
             camera.transform.position = hiddenCameraPosition.position;
@@ -39,8 +41,10 @@ public sealed class HidingSpot : MonoBehaviour, IInteractable
         {
             camera.transform.localPosition = fallbackCameraOffset;
         }
+
         motor.SetHidden(true);
         isOccupied = true;
+        interactor.SetForcedTarget(this);
     }
 
     private void Exit()
@@ -48,7 +52,12 @@ public sealed class HidingSpot : MonoBehaviour, IInteractable
         if (occupant == null) return;
         Camera camera = occupant.GetComponentInChildren<Camera>();
         MobilePlayerMotor motor = occupant.GetComponent<MobilePlayerMotor>();
-        if (camera != null) camera.transform.localPosition = originalCameraLocalPosition;
+        occupant.ClearForcedTarget(this);
+        if (camera != null)
+        {
+            camera.transform.localPosition = originalCameraLocalPosition;
+            camera.transform.localRotation = originalCameraLocalRotation;
+        }
         if (motor != null) motor.SetHidden(false);
         occupant = null;
         isOccupied = false;
