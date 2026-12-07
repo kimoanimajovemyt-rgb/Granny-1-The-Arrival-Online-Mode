@@ -1,0 +1,61 @@
+using UnityEngine;
+
+/// <summary>Simple safe hide/show toggle for the greybox cabinet.</summary>
+public sealed class HidingSpot : MonoBehaviour, IInteractable
+{
+    [SerializeField] private Transform hiddenCameraPosition;
+    [SerializeField] private Vector3 fallbackCameraOffset = new Vector3(0f, 1.2f, 0.15f);
+    private PlayerInteractor occupant;
+    private Vector3 originalCameraLocalPosition;
+    private bool isOccupied;
+
+    public string GetPrompt(PlayerInteractor interactor)
+    {
+        if (isOccupied && occupant == interactor) return "INTERAGIR — SAIR DO ESCONDERIJO";
+        if (isOccupied) return "ESCONDERIJO OCUPADO";
+        return "INTERAGIR — ESCONDER";
+    }
+
+    public void Interact(PlayerInteractor interactor)
+    {
+        if (isOccupied)
+        {
+            if (occupant == interactor) Exit();
+            return;
+        }
+
+        Camera camera = interactor.GetComponentInChildren<Camera>();
+        MobilePlayerMotor motor = interactor.GetComponent<MobilePlayerMotor>();
+        if (camera == null || motor == null) return;
+
+        occupant = interactor;
+        originalCameraLocalPosition = camera.transform.localPosition;
+        if (hiddenCameraPosition != null)
+        {
+            camera.transform.position = hiddenCameraPosition.position;
+            camera.transform.rotation = hiddenCameraPosition.rotation;
+        }
+        else
+        {
+            camera.transform.localPosition = fallbackCameraOffset;
+        }
+        motor.SetHidden(true);
+        isOccupied = true;
+    }
+
+    private void Exit()
+    {
+        if (occupant == null) return;
+        Camera camera = occupant.GetComponentInChildren<Camera>();
+        MobilePlayerMotor motor = occupant.GetComponent<MobilePlayerMotor>();
+        if (camera != null) camera.transform.localPosition = originalCameraLocalPosition;
+        if (motor != null) motor.SetHidden(false);
+        occupant = null;
+        isOccupied = false;
+    }
+
+    private void OnDisable()
+    {
+        if (isOccupied) Exit();
+    }
+}
